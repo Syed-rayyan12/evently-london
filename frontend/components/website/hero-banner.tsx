@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { WebsiteHeader } from "./header";
 import { HeroCarousel } from "./hero-carousel";
+import { SignupModal } from "./signup-modal";
 
 const slides = [
   {
@@ -140,13 +141,11 @@ export function HeroBanner() {
             className=" mt-9 flex flex-col gap-3 sm:flex-row"
             
           >
-            <Link
-              href="/signup"
-              className="btn-slide group  rounded-[10px] bg-[#003224] px-10 py-4 font-inter text-[16px] font-normal capitalize text-white"
-            >
-              <span className="btn-slide-overlay btn-slide-overlay-gold" />
-              <span className="btn-slide-label">Find Vendor</span>
-            </Link>
+            <SignupModal
+              buttonLabel="Find Vendor"
+              buttonOverlayClassName="btn-slide-overlay-gold"
+              buttonClassName="btn-slide group  rounded-[10px] bg-[#003224] px-10 py-4 font-inter text-[16px] font-normal capitalize text-white"
+            />
             <Link
               href="#services"
               className="btn-slide group rounded-[10px] bg-gold px-10 py-4 font-inter text-[16px] font-normal capitalize text-white"

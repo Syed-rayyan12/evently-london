@@ -2,6 +2,7 @@
 
 import { Store, UserRound, X } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { SignupRole } from "@/lib/auth";
 import { signupCustomer, signupVendor } from "@/lib/auth";
@@ -9,6 +10,8 @@ import { saveVendorProfileSession } from "@/lib/vendor-session";
 
 type SignupModalProps = {
   buttonClassName: string;
+  buttonLabel?: string;
+  buttonOverlayClassName?: string;
   onLoginRequest?: (role: SignupRole) => void;
 };
 
@@ -21,7 +24,12 @@ const tabs: Array<{
   { role: "VENDOR", label: "Vendor", icon: Store }
 ];
 
-export function SignupModal({ buttonClassName, onLoginRequest }: SignupModalProps) {
+export function SignupModal({
+  buttonClassName,
+  buttonLabel = "Sign up",
+  buttonOverlayClassName = "btn-slide-overlay-green",
+  onLoginRequest
+}: SignupModalProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [role, setRole] = useState<SignupRole>("CUSTOMER");
@@ -95,11 +103,11 @@ export function SignupModal({ buttonClassName, onLoginRequest }: SignupModalProp
   return (
     <>
       <button type="button" className={buttonClassName} onClick={() => setOpen(true)}>
-        <span className="btn-slide-overlay btn-slide-overlay-green" />
-        <span className="btn-slide-label">Sign up</span>
+        <span className={`btn-slide-overlay ${buttonOverlayClassName}`} />
+        <span className="btn-slide-label">{buttonLabel}</span>
       </button>
 
-      {open ? (
+      {open ? createPortal(
         <div
           className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 px-4 py-8 backdrop-blur-sm"
           role="dialog"
@@ -241,7 +249,8 @@ export function SignupModal({ buttonClassName, onLoginRequest }: SignupModalProp
               </button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </>
   );
