@@ -111,6 +111,7 @@ export function HeaderRangeMenu({ links, overlay = false }: HeaderRangeMenuProps
 
             <div className="mt-auto border-t border-white/15 pt-6 ">
               <WebsiteAuthActions
+                accountsMenuAbove
                 loginClassName="btn-slide group h-11 w-full rounded-[10px] border border-brand-gold px-8 font-inter text-[16px] font-normal text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-gold"
                 signupClassName="btn-slide group  h-11 w-full rounded-[10px] bg-gold px-8 font-inter text-[16px] font-normal text-white"
               />

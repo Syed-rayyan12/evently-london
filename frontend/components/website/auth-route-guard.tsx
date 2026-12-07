@@ -13,13 +13,16 @@ export function AuthRouteGuard() {
   const router = useRouter();
 
   const enforceVendorRoute = useCallback(() => {
+    if (pathname !== "/vendor-dashboard" && !pathname.startsWith("/vendor-dashboard/")) {
+      return;
+    }
+
     const session = getVendorProfileSession();
 
     if (session?.role !== "VENDOR" || !session.id || !session.token) {
       return;
     }
 
-    const isVendorRoute = pathname === "/vendor-dashboard" || pathname.startsWith("/vendor-dashboard/");
     const isSetupRoute = pathname === "/vendor-dashboard/setup";
     const isPendingRoute = pathname === "/vendor-dashboard/pending-approval";
     const profileComplete = hasCompletedVendorProfileSession(session);
@@ -35,7 +38,7 @@ export function AuthRouteGuard() {
       return;
     }
 
-    if (profileComplete && vendorApproved && (!isVendorRoute || isSetupRoute || isPendingRoute)) {
+    if (profileComplete && vendorApproved && (isSetupRoute || isPendingRoute)) {
       router.replace("/vendor-dashboard");
     }
   }, [pathname, router]);

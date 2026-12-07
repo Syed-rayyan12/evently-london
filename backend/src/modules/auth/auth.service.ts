@@ -200,10 +200,11 @@ export async function signupAccount(input: SignupRequest): Promise<SignupRespons
     detail: `${user.name} created a ${user.role.toLowerCase()} account.`
   });
 
-  return {
-    user,
-    token: createAccountSessionToken(user)
-  };
+  if (user.role === "CUSTOMER") {
+    return { user };
+  }
+
+  return { user, token: createAccountSessionToken(user) };
 }
 
 export async function loginAccount(input: LoginRequest): Promise<LoginResponse> {

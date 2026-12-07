@@ -74,7 +74,7 @@ export type AuthAdminResponse = {
 
 export type SignupResponse = {
   user: AuthUserResponse;
-  token: string;
+  token?: string;
 };
 
 export type LoginResponse = {

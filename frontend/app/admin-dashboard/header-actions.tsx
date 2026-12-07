@@ -142,6 +142,12 @@ export function AdminHeaderActions() {
             <Settings className="h-4 w-4 text-[#0D5B46]" aria-hidden="true" />
             Settings
           </Link>
+          <Link
+            href="/"
+            className="flex items-center gap-2 px-4 py-2.5 font-inter text-sm hover:bg-[#f5f7f4]"
+          >
+            Visit site
+          </Link>
           <button
             type="button"
             onClick={() => setIsLogoutOpen(true)}

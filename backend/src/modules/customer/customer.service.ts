@@ -31,9 +31,7 @@ async function resolveCustomerUserId(authorization: string | undefined) {
     where: {
       id: userId,
       role: "CUSTOMER",
-      approvalStatus: {
-        not: "SUSPENDED"
-      }
+      approvalStatus: "APPROVED"
     },
     select: { id: true }
   });

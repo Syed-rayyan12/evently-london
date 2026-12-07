@@ -38,8 +38,6 @@ export type VendorProfileDetails = {
 
 export type CustomerSignupResult = {
   user: AuthUser;
-  token: string;
-  profile?: VendorProfileDetails | null;
 };
 
 export type LoginPayload = {
@@ -79,7 +77,7 @@ export function signupCustomer(payload: CustomerSignupPayload) {
 }
 
 export function signupVendor(payload: Omit<CustomerSignupPayload, "role">) {
-  return apiRequest<CustomerSignupResult, Omit<CustomerSignupPayload, "role">>("/api/vendor/signup", {
+  return apiRequest<LoginResult, Omit<CustomerSignupPayload, "role">>("/api/vendor/signup", {
     method: "POST",
     body: payload
   });

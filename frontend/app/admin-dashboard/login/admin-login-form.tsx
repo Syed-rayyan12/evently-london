@@ -5,30 +5,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { loginAdmin } from "@/lib/auth";
 import { getAdminSession, saveAdminSession } from "@/lib/admin-session";
-import { getCustomerProfileSession } from "@/lib/customer-session";
-import { getVendorProfileSession } from "@/lib/vendor-session";
-
-function getAuthenticatedRedirectPath() {
-  const admin = getAdminSession();
-
-  if (admin?.role === "ADMIN" && admin.token) {
-    return "/admin-dashboard/approvals";
-  }
-
-  const customer = getCustomerProfileSession();
-
-  if (customer?.role === "CUSTOMER" && customer.id && customer.token) {
-    return "/customer-dashboard";
-  }
-
-  const vendor = getVendorProfileSession();
-
-  if (vendor?.role === "VENDOR" && vendor.id && vendor.token) {
-    return "/vendor-dashboard";
-  }
-
-  return null;
-}
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -37,10 +13,9 @@ export function AdminLoginForm() {
 
   useEffect(() => {
     function redirectIfAuthenticated() {
-      const redirectPath = getAuthenticatedRedirectPath();
-
-      if (redirectPath) {
-        router.replace(redirectPath);
+      const admin = getAdminSession();
+      if (admin?.role === "ADMIN" && admin.token) {
+        router.replace("/admin-dashboard/approvals");
       }
     }
 
@@ -48,15 +23,11 @@ export function AdminLoginForm() {
     window.addEventListener("pageshow", redirectIfAuthenticated);
     window.addEventListener("focus", redirectIfAuthenticated);
     window.addEventListener("evently.admin.updated", redirectIfAuthenticated);
-    window.addEventListener("evently.customer.updated", redirectIfAuthenticated);
-    window.addEventListener("evently.vendor.updated", redirectIfAuthenticated);
 
     return () => {
       window.removeEventListener("pageshow", redirectIfAuthenticated);
       window.removeEventListener("focus", redirectIfAuthenticated);
       window.removeEventListener("evently.admin.updated", redirectIfAuthenticated);
-      window.removeEventListener("evently.customer.updated", redirectIfAuthenticated);
-      window.removeEventListener("evently.vendor.updated", redirectIfAuthenticated);
     };
   }, [router]);
 
