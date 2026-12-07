@@ -5,6 +5,7 @@ import {
   createVendorPortfolioController,
   createVendorServiceController,
   deleteVendorEnquiryController,
+  deleteVendorAvailabilityController,
   deleteVendorPackageController,
   deleteVendorPortfolioController,
   deleteVendorServiceController,
@@ -66,3 +67,4 @@ vendorRouter.post("/portfolio", validateBody(vendorPortfolioValidator), createVe
 vendorRouter.delete("/portfolio/:id", deleteVendorPortfolioController);
 vendorRouter.get("/availability", listVendorAvailabilityController);
 vendorRouter.patch("/availability", validateBody(vendorAvailabilityValidator), upsertVendorAvailabilityController);
+vendorRouter.delete("/availability/:id", deleteVendorAvailabilityController);

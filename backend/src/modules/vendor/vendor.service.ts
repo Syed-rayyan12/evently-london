@@ -709,6 +709,17 @@ export async function upsertVendorAvailabilityEvent(
   });
 }
 
+export async function deleteVendorAvailabilityEvent(authorization: string | undefined, id: string) {
+  const userId = await resolveVendorUserId(authorization);
+  const result = await prisma.vendorAvailabilityEvent.deleteMany({ where: { id, userId } });
+
+  if (result.count === 0) {
+    throw new AppError("Availability event not found", 404);
+  }
+
+  return { id };
+}
+
 export async function listVendorEnquiries(
   authorization: string | undefined
 ): Promise<VendorEnquiriesResponse> {

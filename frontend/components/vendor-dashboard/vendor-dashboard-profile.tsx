@@ -21,6 +21,7 @@ import AvailabilityCalendar from "@/components/shared/availability";
 import type { AvailabilityStatus } from "@/data/vendor-data";
 import {
   getVendorProfile,
+  deleteVendorAvailability,
   listVendorAvailability,
   listVendorPackages,
   listVendorPortfolio,
@@ -54,6 +55,7 @@ type ProfileViewModel = {
 };
 
 type CalendarDateDetail = {
+  id?: string;
   calendarStatus: AvailabilityStatus;
   eventName: string;
 };
@@ -90,6 +92,7 @@ function createDateDetail(status: AvailabilityStatus): CalendarDateDetail {
 
 function eventToDetail(event: VendorAvailabilityEvent): CalendarDateDetail {
   return {
+    id: event.id,
     calendarStatus: event.status,
     eventName: event.eventName,
   };
@@ -108,6 +111,8 @@ export function VendorDashboardProfile() {
   const [selectedDateKey, setSelectedDateKey] = useState(formatDateKey(new Date()));
   const [status, setStatus] = useState<"idle" | "loading" | "saving" | "error">("loading");
   const [message, setMessage] = useState("");
+  const [calendarMessage, setCalendarMessage] = useState("");
+  const [isDeletingDate, setIsDeletingDate] = useState(false);
 
   const calendarStatuses = useMemo(
     () =>
@@ -278,13 +283,13 @@ export function VendorDashboardProfile() {
     const detail = selectedDateDetail;
 
     if (!session?.token) {
-      setMessage("Vendor login is required to update availability.");
+      setCalendarMessage("Vendor login is required to update availability.");
       setStatus("error");
       return;
     }
 
     setStatus("saving");
-    setMessage("");
+    setCalendarMessage("");
 
     try {
       const result = await upsertVendorAvailability(
@@ -303,7 +308,43 @@ export function VendorDashboardProfile() {
       setStatus("idle");
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Unable to update availability.");
+      setCalendarMessage(error instanceof Error ? error.message : "Unable to update availability.");
+    }
+  };
+
+  const deleteSelectedDate = async () => {
+    const { id } = selectedDateDetail;
+    const date = selectedDateKey;
+    const session = getVendorProfileSession();
+
+    if (!id) {
+      return;
+    }
+
+    if (!session?.token) {
+      setCalendarMessage("Vendor login is required to delete availability.");
+      return;
+    }
+
+    if (!window.confirm(`Delete the calendar entry for ${selectedDateLabel}?`)) {
+      return;
+    }
+
+    setIsDeletingDate(true);
+    setCalendarMessage("");
+
+    try {
+      await deleteVendorAvailability(id, session);
+      setCalendarDetails((current) => {
+        const next = { ...current };
+        delete next[date];
+        return next;
+      });
+      setCalendarMessage(`Calendar entry deleted for ${selectedDateLabel}.`);
+    } catch (error) {
+      setCalendarMessage(error instanceof Error ? error.message : "Unable to delete availability.");
+    } finally {
+      setIsDeletingDate(false);
     }
   };
 
@@ -451,14 +492,20 @@ export function VendorDashboardProfile() {
           </div>
           <aside className="rounded-[12px] border border-[#dfe7e2] p-5">
             <h4 className={boxHeadingClass}>Selected Date Details</h4>
-            <div className="mt-4 space-y-4 rounded-[10px] border border-[#edf1ee] p-4">
+            <fieldset disabled={status === "loading" || status === "saving" || isDeletingDate} className="mt-4 space-y-4 rounded-[10px] border border-[#edf1ee] p-4">
               <DetailRow label="Date" value={selectedDateLabel} />
               <EditSelect label="Status" value={selectedDateDetail.calendarStatus} options={calendarStatusOptions} onChange={(value) => updateSelectedDateDetail("calendarStatus", value)} />
               <EditInput label="Event Name" value={selectedDateDetail.eventName} onChange={(value) => updateSelectedDateDetail("eventName", value)} />
               <button type="button" onClick={saveSelectedDateDetail} disabled={status === "saving"} className="w-full rounded-md bg-[#0D5B46] px-4 py-2.5 font-inter text-sm font-medium text-white transition-colors hover:bg-[#001B12] disabled:cursor-not-allowed disabled:opacity-70">
                 {status === "saving" ? "Saving..." : "Save Calendar Event"}
               </button>
-            </div>
+              {selectedDateDetail.id ? (
+                <button type="button" onClick={deleteSelectedDate} className="w-full rounded-md border border-[#b42318] px-4 py-2.5 text-sm font-medium text-[#b42318] hover:bg-red-50 disabled:opacity-70">
+                  {isDeletingDate ? "Deleting..." : "Delete Calendar Event"}
+                </button>
+              ) : null}
+              {calendarMessage ? <p role="status" className="text-sm text-[#68746e]">{calendarMessage}</p> : null}
+            </fieldset>
           </aside>
         </div>
       </section>

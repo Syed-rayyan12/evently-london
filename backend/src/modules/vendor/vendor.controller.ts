@@ -5,6 +5,7 @@ import {
   createVendorPortfolioItem,
   createVendorService,
   deleteVendorEnquiry,
+  deleteVendorAvailabilityEvent,
   deleteVendorPackage,
   deleteVendorPortfolioItem,
   deleteVendorService,
@@ -357,6 +358,19 @@ export async function reviewVendorNotificationController(
   try {
     const notification = await reviewVendorNotification(req.get("authorization"), req.params.id);
     res.json({ data: notification });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteVendorAvailabilityController(
+  req: Request<{ id: string }, ApiDataResponse<{ id: string }>>,
+  res: Response<ApiDataResponse<{ id: string }>>,
+  next: NextFunction
+) {
+  try {
+    const result = await deleteVendorAvailabilityEvent(req.get("authorization"), req.params.id);
+    res.json({ data: result });
   } catch (error) {
     next(error);
   }

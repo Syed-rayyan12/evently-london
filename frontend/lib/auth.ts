@@ -753,6 +753,13 @@ export function upsertVendorAvailability(
   });
 }
 
+export function deleteVendorAvailability(id: string, session: { token?: string }) {
+  return apiRequest<{ id: string }>(`/api/vendor/availability/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: getVendorHeaders(session)
+  });
+}
+
 export function getVendorDashboardOverview(
   period: VendorDashboardPeriod,
   session: { token?: string }
