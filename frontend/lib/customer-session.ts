@@ -32,7 +32,7 @@ export function saveCustomerProfileSession(user: AuthUser, token = "") {
     return;
   }
 
-  window.localStorage.setItem(
+  window.sessionStorage.setItem(
     CUSTOMER_SESSION_KEY,
     JSON.stringify(createCustomerProfileSession(user, token))
   );
@@ -44,7 +44,7 @@ export function getCustomerProfileSession(): CustomerProfileSession | null {
     return null;
   }
 
-  const value = window.localStorage.getItem(CUSTOMER_SESSION_KEY);
+  const value = window.sessionStorage.getItem(CUSTOMER_SESSION_KEY);
 
   if (!value) {
     return null;
@@ -53,7 +53,7 @@ export function getCustomerProfileSession(): CustomerProfileSession | null {
   try {
     return JSON.parse(value) as CustomerProfileSession;
   } catch {
-    window.localStorage.removeItem(CUSTOMER_SESSION_KEY);
+    window.sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
     return null;
   }
 }
@@ -63,6 +63,6 @@ export function clearCustomerProfileSession() {
     return;
   }
 
-  window.localStorage.removeItem(CUSTOMER_SESSION_KEY);
+  window.sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
   window.dispatchEvent(new Event("evently.customer.updated"));
 }

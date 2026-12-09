@@ -9,7 +9,7 @@ export function saveAdminSession(admin: AdminUser) {
     return;
   }
 
-  window.localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(admin));
+  window.sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(admin));
   window.dispatchEvent(new Event("evently.admin.updated"));
 }
 
@@ -18,7 +18,7 @@ export function getAdminSession(): AdminSession | null {
     return null;
   }
 
-  const value = window.localStorage.getItem(ADMIN_SESSION_KEY);
+  const value = window.sessionStorage.getItem(ADMIN_SESSION_KEY);
 
   if (!value) {
     return null;
@@ -27,7 +27,7 @@ export function getAdminSession(): AdminSession | null {
   try {
     return JSON.parse(value) as AdminSession;
   } catch {
-    window.localStorage.removeItem(ADMIN_SESSION_KEY);
+    window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
     return null;
   }
 }
@@ -37,6 +37,6 @@ export function clearAdminSession() {
     return;
   }
 
-  window.localStorage.removeItem(ADMIN_SESSION_KEY);
+  window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
   window.dispatchEvent(new Event("evently.admin.updated"));
 }

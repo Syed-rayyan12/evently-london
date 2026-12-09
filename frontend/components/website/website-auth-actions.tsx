@@ -83,7 +83,6 @@ export function WebsiteAuthActions({
     }
 
     syncSession();
-    window.addEventListener("storage", syncSession);
     window.addEventListener("pageshow", syncSession);
     window.addEventListener("focus", syncSession);
     window.addEventListener("evently.admin.updated", syncSession);
@@ -91,7 +90,6 @@ export function WebsiteAuthActions({
     window.addEventListener("evently.vendor.updated", syncSession);
 
     return () => {
-      window.removeEventListener("storage", syncSession);
       window.removeEventListener("pageshow", syncSession);
       window.removeEventListener("focus", syncSession);
       window.removeEventListener("evently.admin.updated", syncSession);

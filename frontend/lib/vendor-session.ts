@@ -51,7 +51,7 @@ export function saveVendorProfileSession(
     return;
   }
 
-  window.localStorage.setItem(
+  window.sessionStorage.setItem(
     VENDOR_SESSION_KEY,
     JSON.stringify(createVendorProfileSession(user, token, profile))
   );
@@ -63,7 +63,7 @@ export function getVendorProfileSession(): VendorProfileSession | null {
     return null;
   }
 
-  const value = window.localStorage.getItem(VENDOR_SESSION_KEY);
+  const value = window.sessionStorage.getItem(VENDOR_SESSION_KEY);
 
   if (!value) {
     return null;
@@ -72,7 +72,7 @@ export function getVendorProfileSession(): VendorProfileSession | null {
   try {
     return JSON.parse(value) as VendorProfileSession;
   } catch {
-    window.localStorage.removeItem(VENDOR_SESSION_KEY);
+    window.sessionStorage.removeItem(VENDOR_SESSION_KEY);
     return null;
   }
 }
@@ -93,6 +93,6 @@ export function clearVendorProfileSession() {
     return;
   }
 
-  window.localStorage.removeItem(VENDOR_SESSION_KEY);
+  window.sessionStorage.removeItem(VENDOR_SESSION_KEY);
   window.dispatchEvent(new Event("evently.vendor.updated"));
 }
