@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { createHmac, timingSafeEqual } from "crypto";
 import { env } from "../../env.js";
@@ -127,6 +128,9 @@ const vendorEnquirySelect = {
   packageName: true,
   message: true,
   vendorResponse: true,
+  requestedDate: true,
+  availabilityDecision: true,
+  replies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
   respondedAt: true,
   status: true,
   createdAt: true,
@@ -139,7 +143,7 @@ const vendorEnquirySelect = {
       phone: true
     }
   }
-} as const;
+} satisfies Prisma.CustomerEnquirySelect;
 
 const vendorReviewSelect = {
   id: true,
@@ -761,6 +765,7 @@ export async function respondToVendorEnquiry(
       id: true,
       customerId: true,
       packageName: true,
+      requestedDate: true,
       customer: {
         select: {
           name: true
@@ -783,12 +788,30 @@ export async function respondToVendorEnquiry(
     throw new AppError("Vendor enquiry not found", 404);
   }
 
+  if (input.availabilityDecision && !existing.requestedDate) {
+    throw new AppError("Availability decisions apply to date enquiries only.", 400);
+  }
+
+  if (input.suggestedDate && input.suggestedDate === existing.requestedDate) {
+    throw new AppError("Choose a different date for your suggestion.", 400);
+  }
+
+  const replyHeading = input.availabilityDecision === "alternative"
+    ? `Suggested date: ${input.suggestedDate}`
+    : input.availabilityDecision === "confirmed"
+      ? `Confirmed availability for ${existing.requestedDate}`
+      : input.availabilityDecision === "unavailable"
+        ? `Unavailable on ${existing.requestedDate}`
+        : null;
+  const message = replyHeading ? `${replyHeading}\n${input.message}` : input.message;
   const enquiry = await prisma.customerEnquiry.update({
-    where: { id: enquiryId },
+    where: { id: enquiryId, vendorId: userId, status: { not: "booked" } },
     data: {
-      vendorResponse: input.message,
+      vendorResponse: message,
       respondedAt: new Date(),
-      status: "replied"
+      status: "replied",
+      availabilityDecision: input.availabilityDecision,
+      ...(existing.requestedDate ? { replies: { create: { author: "VENDOR", message } } } : {})
     },
     select: vendorEnquirySelect
   });

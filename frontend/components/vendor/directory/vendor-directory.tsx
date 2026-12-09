@@ -34,6 +34,7 @@ export default function VendorDirectory() {
   const [searchTerm, setSearchTerm] = useState<VendorSearchValues>({
     query: initialQuery,
     location: initialLocation,
+    eventDate: "",
   });
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState({
@@ -80,6 +81,7 @@ export default function VendorDirectory() {
       limit: PAGE_SIZE,
       query: searchTerm.query,
       location: searchTerm.location,
+      eventDate: searchTerm.eventDate,
       category: selectedCategories,
       minPrice: priceRange.minPrice,
       maxPrice: priceRange.maxPrice,
@@ -184,7 +186,10 @@ export default function VendorDirectory() {
               <p>{isGridLoading ? "Loading vendors..." : `${totalVendors} vendors found`}</p>
               {message ? <p className="text-red-600">{message}</p> : null}
             </div>
-            <VendorGrid vendors={vendors} isLoading={isGridLoading} />
+            {searchTerm.eventDate && (
+              <p className="mb-4 text-sm text-gray-600">Availability is indicative. Send an enquiry to confirm your date with the vendor.</p>
+            )}
+            <VendorGrid vendors={vendors} isLoading={isGridLoading} eventDate={searchTerm.eventDate} />
 
             <Pagination
               currentPage={currentPage}

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { parseNotificationStatus } from "../notifications/notification.service.js";
 import {
+  addCustomerEnquiryReply,
   bookCustomerEnquiry,
   createCustomerEnquiry,
   createCustomerReview,
@@ -88,6 +89,19 @@ export async function listCustomerEnquiriesController(
   try {
     const enquiries = await listCustomerEnquiries(req.get("authorization"));
     res.json({ data: enquiries });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function addCustomerEnquiryReplyController(
+  req: Request<{ id: string }, unknown, { message: string }>,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const result = await addCustomerEnquiryReply(req.get("authorization"), req.params.id, req.body.message);
+    res.status(201).json({ data: result });
   } catch (error) {
     next(error);
   }

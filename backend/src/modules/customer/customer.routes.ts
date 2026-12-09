@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { validateBody } from "../../middleware/validate.js";
 import {
+  addCustomerEnquiryReplyController,
   bookCustomerEnquiryController,
   createCustomerEnquiryController,
   createCustomerReviewController,
@@ -14,6 +15,7 @@ import {
 import {
   customerEnquiryValidator,
   customerReviewValidator,
+  enquiryReplyValidator,
   savedVendorValidator
 } from "./customer.types.js";
 
@@ -26,5 +28,6 @@ customerRouter.patch("/notifications/:id/reviewed", reviewCustomerNotificationCo
 customerRouter.post("/saved-vendors", validateBody(savedVendorValidator), saveVendorController);
 customerRouter.delete("/saved-vendors/:vendorId", removeSavedVendorController);
 customerRouter.post("/enquiries", validateBody(customerEnquiryValidator), createCustomerEnquiryController);
+customerRouter.post("/enquiries/:id/replies", validateBody(enquiryReplyValidator), addCustomerEnquiryReplyController);
 customerRouter.patch("/enquiries/:id/book", bookCustomerEnquiryController);
 customerRouter.post("/reviews", validateBody(customerReviewValidator), createCustomerReviewController);

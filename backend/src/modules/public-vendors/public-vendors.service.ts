@@ -116,9 +116,12 @@ export async function listPublicVendors(query: PublicVendorsQuery): Promise<Publ
       approvalStatus: {
         not: "SUSPENDED"
       },
-      vendorProfile: {
-        isNot: null
-      }
+      vendorProfile: { isNot: null },
+      ...(query.eventDate ? {
+        vendorAvailabilityEvents: {
+          some: { date: query.eventDate, status: { equals: "available", mode: "insensitive" } }
+        }
+      } : {})
     },
     select: publicVendorSelect,
     orderBy: { createdAt: "desc" }

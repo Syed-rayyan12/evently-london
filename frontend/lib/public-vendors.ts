@@ -45,6 +45,7 @@ export type PublicVendorsQuery = {
   limit?: number;
   query?: string;
   location?: string;
+  eventDate?: string;
   category?: string[];
   minPrice?: number;
   maxPrice?: number;
@@ -78,6 +79,10 @@ export function listPublicVendors(query: PublicVendorsQuery = {}) {
 
   if (query.location?.trim()) {
     params.set("location", query.location.trim());
+  }
+
+  if (query.eventDate) {
+    params.set("eventDate", query.eventDate);
   }
 
   if (query.category?.length) {

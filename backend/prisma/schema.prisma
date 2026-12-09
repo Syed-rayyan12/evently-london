@@ -179,6 +179,9 @@ model CustomerEnquiry {
   packageName String?
   message     String
   vendorResponse String?
+  requestedDate String?
+  availabilityDecision String?
+  replies CustomerEnquiryReply[]
   respondedAt DateTime?
   status      String         @default("pending")
   createdAt   DateTime       @default(now())
@@ -190,6 +193,17 @@ model CustomerEnquiry {
   @@index([customerId])
   @@index([vendorId])
   @@index([packageId])
+}
+
+model CustomerEnquiryReply {
+  id        String          @id @default(cuid())
+  enquiryId String
+  author    UserRole
+  message   String
+  createdAt DateTime        @default(now())
+  enquiry   CustomerEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId, createdAt])
 }
 
 model CustomerReview {

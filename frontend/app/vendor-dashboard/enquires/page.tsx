@@ -9,6 +9,7 @@ import {
   respondToVendorEnquiry,
   type VendorEnquiry
 } from "@/lib/auth";
+import EnquiryConversation from "@/components/shared/enquiry-conversation";
 import { getVendorProfileSession } from "@/lib/vendor-session";
 
 type Enquire = {
@@ -27,6 +28,9 @@ type Enquire = {
   status: string;
   message: string;
   vendorResponse: string;
+  requestedDate: VendorEnquiry["requestedDate"];
+  availabilityDecision: VendorEnquiry["availabilityDecision"];
+  replies: VendorEnquiry["replies"];
   respondedAt: string;
 };
 
@@ -37,6 +41,18 @@ export default function EnquiresPage() {
   const [responseEnquire, setResponseEnquire] = useState<Enquire | null>(null);
   const [enquireToDelete, setEnquireToDelete] = useState<Enquire | null>(null);
   const [responseMessage, setResponseMessage] = useState("");
+  const [availabilityDecision, setAvailabilityDecision] = useState<NonNullable<VendorEnquiry["availabilityDecision"]> | "">("");
+  const [suggestedDate, setSuggestedDate] = useState("");
+  const [isSendingResponse, setIsSendingResponse] = useState(false);
+  const [responseError, setResponseError] = useState("");
+
+  function openResponse(enquiry: Enquire) {
+    setResponseEnquire(enquiry);
+    setResponseMessage("");
+    setAvailabilityDecision("");
+    setSuggestedDate("");
+    setResponseError("");
+  }
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
 
@@ -129,7 +145,7 @@ export default function EnquiresPage() {
   };
 
   const sendResponse = async () => {
-    if (!responseEnquire) {
+    if (!responseEnquire || isSendingResponse) {
       return;
     }
 
@@ -143,15 +159,26 @@ export default function EnquiresPage() {
     }
 
     if (!trimmedMessage) {
-      setStatus("error");
-      setMessage("Please write a response message before sending.");
+      if (!availabilityDecision) {
+        setResponseError("Write a message or select a date response.");
+        return;
+      }
+    }
+    if (availabilityDecision === "alternative" && !suggestedDate) {
+      setResponseError("Select an alternative date.");
       return;
     }
 
+    setResponseError("");
+    setIsSendingResponse(true);
     try {
       const result = await respondToVendorEnquiry(
         responseEnquire.id,
-        { message: trimmedMessage },
+        {
+          message: trimmedMessage || "Please let me know if you have any questions.",
+          availabilityDecision: availabilityDecision || undefined,
+          suggestedDate: availabilityDecision === "alternative" ? suggestedDate : undefined
+        },
         session
       );
       const nextRow = mapVendorEnquiry(result.enquiry);
@@ -167,8 +194,9 @@ export default function EnquiresPage() {
       setStatus("success");
       setMessage("Response sent to customer.");
     } catch (error) {
-      setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Unable to send response.");
+      setResponseError(error instanceof Error ? error.message : "Unable to send response.");
+    } finally {
+      setIsSendingResponse(false);
     }
   };
 
@@ -302,7 +330,8 @@ export default function EnquiresPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setResponseEnquire(enquire)}
+                        onClick={() => openResponse(enquire)}
+                        disabled={enquire.status === "Booked"}
                         className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#0D5B46] bg-transparent text-[#0D5B46] transition-colors hover:bg-[#0D5B46] hover:text-white"
                         aria-label={`Respond to ${enquire.customer} message`}
                       >
@@ -383,7 +412,23 @@ export default function EnquiresPage() {
               ))}
             </div>
 
-            {selectedEnquire.vendorResponse !== "Not replied yet" ? (
+            {selectedEnquire.requestedDate && (
+              <>
+                <EnquiryConversation
+                  date={selectedEnquire.requestedDate}
+                  decision={selectedEnquire.availabilityDecision}
+                  booked={selectedEnquire.status === "Booked"}
+                  replies={selectedEnquire.replies}
+                />
+                {selectedEnquire.status !== "Booked" && (
+                  <button type="button" onClick={() => openResponse(selectedEnquire)} className="mt-3 rounded-md bg-[#0D5B46] px-4 py-2 text-sm text-white">
+                    Reply to date enquiry
+                  </button>
+                )}
+              </>
+            )}
+
+            {!selectedEnquire.requestedDate && selectedEnquire.vendorResponse !== "Not replied yet" ? (
               <div className="mt-4 rounded-[10px] border border-[#dfe7e2] p-4">
                 <p className="font-inter text-xs font-semibold uppercase tracking-[0.14em] text-[#68746e]">
                   Your Response
@@ -431,11 +476,36 @@ export default function EnquiresPage() {
               </button>
             </div>
 
+            {responseEnquire.requestedDate && (
+              <div className="mt-4 space-y-3">
+                <label className="block text-sm">
+                  Availability for {responseEnquire.requestedDate}
+                  <select
+                    className="mt-1 block w-full rounded-md border p-2"
+                    value={availabilityDecision}
+                    onChange={(event) => setAvailabilityDecision(event.target.value as typeof availabilityDecision)}
+                  >
+                    <option value="">Message only</option>
+                    <option value="confirmed">Confirm availability</option>
+                    <option value="unavailable">Unavailable</option>
+                    <option value="alternative">Suggest another date</option>
+                  </select>
+                </label>
+                {availabilityDecision === "alternative" && (
+                  <label className="block text-sm">
+                    Alternative date
+                    <input type="date" value={suggestedDate} onChange={(event) => setSuggestedDate(event.target.value)} className="mt-1 block rounded-md border p-2" />
+                  </label>
+                )}
+              </div>
+            )}
+            {responseError && <p role="alert" className="mt-3 text-sm text-red-700">{responseError}</p>}
             <label className="mt-6 block">
               <span className="font-inter text-sm font-medium text-[#16231f]">
                 Message
               </span>
               <textarea
+                maxLength={2000}
                 value={responseMessage}
                 onChange={(event) => setResponseMessage(event.target.value)}
                 placeholder="Write your response..."
@@ -457,10 +527,11 @@ export default function EnquiresPage() {
               <button
                 type="button"
                 onClick={sendResponse}
+                disabled={isSendingResponse}
                 className="inline-flex items-center justify-center gap-2 rounded-md bg-[#0D5B46] px-5 py-2.5 font-inter text-sm font-medium text-white transition-colors hover:bg-[#001B12]"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                Send Response
+                {isSendingResponse ? "Sending..." : "Send Response"}
               </button>
             </div>
           </div>
@@ -521,6 +592,9 @@ function mapVendorEnquiry(enquiry: VendorEnquiry): Enquire {
     submitted: formatDate(enquiry.createdAt),
     status: formatStatus(enquiry.status),
     message: details.requirements ?? details.customerRequest ?? enquiry.message,
+    requestedDate: enquiry.requestedDate,
+    availabilityDecision: enquiry.availabilityDecision,
+    replies: enquiry.replies,
     vendorResponse: enquiry.vendorResponse ?? "Not replied yet",
     respondedAt: enquiry.respondedAt ? formatDate(enquiry.respondedAt) : "Not replied yet"
   };

@@ -153,6 +153,9 @@ export async function listCustomerEnquiries(
       packageName: true,
       message: true,
       vendorResponse: true,
+      requestedDate: true,
+      availabilityDecision: true,
+      replies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       respondedAt: true,
       status: true,
       createdAt: true,
@@ -216,7 +219,8 @@ export async function createCustomerEnquiry(
       vendorId: input.vendorId,
       packageId: input.packageId ?? null,
       packageName,
-      message: input.message
+      message: input.message,
+      requestedDate: input.requestedDate
     },
     select: {
       id: true,
@@ -226,6 +230,9 @@ export async function createCustomerEnquiry(
       packageName: true,
       message: true,
       vendorResponse: true,
+      requestedDate: true,
+      availabilityDecision: true,
+      replies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       respondedAt: true,
       status: true,
       createdAt: true,
@@ -261,6 +268,34 @@ export async function createCustomerEnquiry(
   return { enquiry };
 }
 
+export async function addCustomerEnquiryReply(
+  authorization: string | undefined,
+  enquiryId: string,
+  message: string
+) {
+  const customerId = await resolveCustomerUserId(authorization);
+  const enquiry = await prisma.customerEnquiry.findFirst({
+    where: { id: enquiryId, customerId, requestedDate: { not: null } },
+    select: { id: true, vendorId: true }
+  });
+
+  if (!enquiry) {
+    throw new AppError("Date enquiry not found", 404);
+  }
+
+  const reply = await prisma.customerEnquiryReply.create({
+    data: { enquiryId, author: "CUSTOMER", message }
+  });
+  await createNotification({
+    audience: "VENDOR",
+    recipientId: enquiry.vendorId,
+    kind: "enquiry",
+    title: "Customer replied to your date enquiry",
+    detail: "Open the enquiry to read the customer's follow-up."
+  });
+  return { reply };
+}
+
 export async function bookCustomerEnquiry(
   authorization: string | undefined,
   enquiryId: string
@@ -275,6 +310,8 @@ export async function bookCustomerEnquiry(
       id: true,
       packageName: true,
       vendorResponse: true,
+      requestedDate: true,
+      availabilityDecision: true,
       status: true,
       customer: {
         select: {
@@ -304,12 +341,20 @@ export async function bookCustomerEnquiry(
     throw new AppError("You can book only after the vendor replies to your enquiry.", 400);
   }
 
+  if (existing.requestedDate && existing.availabilityDecision !== "confirmed") {
+    throw new AppError("The vendor must confirm your requested date before booking.", 400);
+  }
+
   if (existing.status === "booked") {
     throw new AppError("This enquiry is already booked.", 400);
   }
 
   const enquiry = await prisma.customerEnquiry.update({
-    where: { id: enquiryId },
+    where: {
+      id: enquiryId,
+      status: { not: "booked" },
+      ...(existing.requestedDate ? { availabilityDecision: "confirmed" } : {})
+    },
     data: {
       status: "booked"
     },
@@ -321,6 +366,9 @@ export async function bookCustomerEnquiry(
       packageName: true,
       message: true,
       vendorResponse: true,
+      requestedDate: true,
+      availabilityDecision: true,
+      replies: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       respondedAt: true,
       status: true,
       createdAt: true,

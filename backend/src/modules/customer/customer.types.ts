@@ -10,8 +10,20 @@ export const customerEnquiryValidator = z.object({
   vendorId: z.string().trim().min(1),
   packageId: z.string().trim().min(1).optional(),
   packageName: z.string().trim().max(160).optional(),
+  requestedDate: z.iso.date().optional(),
   message: z.string().trim().min(3).max(2000)
 });
+
+export const enquiryReplyValidator = z.object({
+  message: z.string().trim().min(1).max(2000)
+});
+
+export type EnquiryReply = {
+  id: string;
+  author: string;
+  message: string;
+  createdAt: Date;
+};
 
 export const customerReviewValidator = z.object({
   vendorId: z.string().trim().min(1),
@@ -42,6 +54,9 @@ export type CustomerEnquiryResponse = {
     packageName: string | null;
     message: string;
     vendorResponse: string | null;
+    requestedDate: string | null;
+    availabilityDecision: string | null;
+    replies: EnquiryReply[];
     respondedAt: Date | null;
     status: string;
     createdAt: Date;

@@ -11,12 +11,14 @@ export const dynamic = "force-dynamic";
 
 type VendorProfilePageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ eventDate?: string | string[] }>;
 };
 
 export default async function VendorProfilePage({
   params,
+  searchParams,
 }: VendorProfilePageProps) {
-  const { slug } = await params;
+  const [{ slug }, { eventDate }] = await Promise.all([params, searchParams]);
   const vendor =
     (await getPublicVendorBySlug(slug)
       .then((result) => result.vendor)
@@ -28,7 +30,7 @@ export default async function VendorProfilePage({
 
   return (
     <>
-      <VendorProfile vendor={vendor} />
+      <VendorProfile vendor={vendor} eventDate={typeof eventDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(eventDate) ? eventDate : undefined} />
       <BrowseByCelebration/>
 
       <HowItWorks/>

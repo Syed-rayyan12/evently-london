@@ -5,12 +5,14 @@ type VendorGridProps = {
   vendors?: Vendor[];
   onViewProfile?: (vendor: Vendor) => void;
   isLoading?: boolean;
+  eventDate?: string;
 };
 
 export default function VendorGrid({
   vendors = [],
   onViewProfile,
   isLoading = false,
+  eventDate,
 }: VendorGridProps) {
   if (isLoading) {
     return (
@@ -41,6 +43,7 @@ export default function VendorGrid({
         <VendorCard
           key={vendor.id}
           vendor={vendor}
+          eventDate={eventDate}
           onViewProfile={onViewProfile}
         />
       ))}

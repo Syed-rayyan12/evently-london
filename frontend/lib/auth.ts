@@ -586,7 +586,16 @@ export type VendorDashboardOverview = {
   };
 };
 
+type VendorEnquiryReplyPayload = {
+  message: string;
+  availabilityDecision?: import("./customer").AvailabilityDecision;
+  suggestedDate?: string;
+};
+
 export type VendorEnquiry = {
+  requestedDate: string | null;
+  availabilityDecision: import("./customer").AvailabilityDecision | null;
+  replies: import("./customer").EnquiryReply[];
   id: string;
   customerId: string;
   vendorId: string;
@@ -779,10 +788,10 @@ export function listVendorEnquiries(session: { token?: string }) {
 
 export function respondToVendorEnquiry(
   enquiryId: string,
-  payload: { message: string },
+  payload: VendorEnquiryReplyPayload,
   session: { token?: string }
 ) {
-  return apiRequest<{ enquiry: VendorEnquiry }, { message: string }>(
+  return apiRequest<{ enquiry: VendorEnquiry }, VendorEnquiryReplyPayload>(
     `/api/vendor/enquiries/${enquiryId}/response`,
     {
       method: "PATCH",

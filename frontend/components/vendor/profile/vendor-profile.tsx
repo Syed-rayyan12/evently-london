@@ -21,12 +21,14 @@ import type { VendorProfileTab } from "./service-tab-nav";
 import VendorHeader from "./vendor-header";
 
 type VendorProfileProps = {
+  eventDate?: string;
   vendor: VendorProfileData | PublicVendorDetail;
 };
 
-export default function VendorProfile({ vendor }: VendorProfileProps) {
-  const [activeTab, setActiveTab] = useState<VendorProfileTab>("About");
+export default function VendorProfile({ vendor, eventDate }: VendorProfileProps) {
+  const [activeTab, setActiveTab] = useState<VendorProfileTab>(eventDate ? "Availability" : "About");
   const [reviews, setReviews] = useState(vendor.reviews);
+  const [isDateRequest, setIsDateRequest] = useState(false);
   const [quoteService, setQuoteService] = useState<VendorService | null>(null);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState("");
@@ -50,11 +52,21 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
   const handleRequestQuote = (service?: VendorService) => {
     const packages = getQuotePackages(vendor, service);
 
+    setIsDateRequest(false);
     setQuoteService(service ?? null);
     setSelectedPackageId(packages[0]?.id ?? packages[0]?.name ?? "");
     resetQuoteFields();
+    setQuoteEventDate(eventDate ?? "");
     setStatusMessage("");
     setIsQuoteModalOpen(true);
+  };
+
+  const handleConfirmDate = (date: string) => {
+    handleRequestQuote();
+    setIsDateRequest(true);
+    setSelectedPackageId("");
+    setQuoteEventDate(date);
+    setQuoteNeeds("Could you confirm your availability for my event date?");
   };
 
   const quotePackages = useMemo(
@@ -114,6 +126,7 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
           vendorId: String(vendor.id),
           packageId: selectedPackage?.id,
           packageName: selectedPackage?.name,
+          requestedDate: isDateRequest ? quoteEventDate : undefined,
           message: enquiryMessage
         },
         session
@@ -148,6 +161,8 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
       case "Availability":
         return (
           <AvailabilityTab
+            eventDate={eventDate}
+            onConfirmDate={handleConfirmDate}
             statusByDate={vendor.availability}
             labelByDate={vendor.availabilityLabels}
           />
@@ -209,7 +224,7 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
             <div className="flex items-start justify-between gap-4 border-b border-brand-line px-5 py-4 sm:px-6">
               <div>
                 <h2 className="font-pt-serif text-[28px] font-normal text-ink">
-                  Request Quote
+                  {isDateRequest ? "Confirm event date" : "Request Quote"}
                 </h2>
                 <p className="mt-1 font-inter text-sm text-muted">
                   {quoteService ? quoteService.title : vendor.name}
@@ -227,7 +242,8 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
 
             <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
               <div className="grid gap-4">
-                <label className="block">
+                {statusMessage && <p role="status" className="text-sm text-ink">{statusMessage}</p>}
+                {!isDateRequest && <label className="block">
                   <span className="font-inter text-sm font-semibold text-ink">Package</span>
                   <select
                     value={selectedPackageId}
@@ -244,7 +260,7 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
                       <option value="">Custom quote</option>
                     )}
                   </select>
-                </label>
+                </label>}
 
                 {selectedPackage ? (
                   <div className="rounded-[8px] bg-[#F9F8F4] p-3">
@@ -278,6 +294,7 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
                     <input
                       type="date"
                       value={quoteEventDate}
+                      required={isDateRequest}
                       onChange={(event) => setQuoteEventDate(event.target.value)}
                       className="mt-2 h-12 w-full rounded-[8px] border border-brand-line px-3 font-inter text-sm text-ink outline-none focus:border-[#003224]"
                     />
@@ -340,7 +357,7 @@ export default function VendorProfile({ vendor }: VendorProfileProps) {
                 disabled={isSubmittingQuote}
                 className="rounded-[8px] bg-[#003224] px-5 py-2.5 font-inter text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSubmittingQuote ? "Sending..." : "Send Enquiry"}
+                {isSubmittingQuote ? "Sending..." : isDateRequest ? "Send date request" : "Send Enquiry"}
               </button>
             </div>
           </form>

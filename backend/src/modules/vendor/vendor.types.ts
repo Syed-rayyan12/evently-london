@@ -76,8 +76,13 @@ export const vendorAvailabilityValidator = z.object({
 });
 
 export const vendorEnquiryResponseValidator = z.object({
-  message: z.string().trim().min(1).max(2000)
-});
+  message: z.string().trim().min(1).max(2000),
+  availabilityDecision: z.enum(["confirmed", "unavailable", "alternative"]).optional(),
+  suggestedDate: z.iso.date().optional()
+}).refine(
+  (input) => input.availabilityDecision === "alternative" ? Boolean(input.suggestedDate) : !input.suggestedDate,
+  { message: "Provide an alternative date when suggesting a different date." }
+);
 
 export const vendorDashboardQueryValidator = z.object({
   period: z.enum(["this-week", "this-month", "this-year"]).default("this-week")
@@ -204,6 +209,9 @@ export type VendorEnquiryResponse = {
   packageName: string | null;
   message: string;
   vendorResponse: string | null;
+  requestedDate: string | null;
+  availabilityDecision: string | null;
+  replies: import("../customer/customer.types.js").EnquiryReply[];
   respondedAt: Date | null;
   status: string;
   createdAt: Date;

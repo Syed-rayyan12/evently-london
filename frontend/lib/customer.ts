@@ -13,8 +13,18 @@ export type CustomerEnquiryPayload = {
   vendorId: string;
   packageId?: string;
   packageName?: string;
+  requestedDate?: string;
   message: string;
 };
+
+export type EnquiryReply = {
+  id: string;
+  author: string;
+  message: string;
+  createdAt: string;
+};
+
+export type AvailabilityDecision = "confirmed" | "unavailable" | "alternative";
 
 export type CustomerEnquiry = {
   id: string;
@@ -24,6 +34,9 @@ export type CustomerEnquiry = {
   packageName: string | null;
   message: string;
   vendorResponse: string | null;
+  requestedDate: string | null;
+  availabilityDecision: AvailabilityDecision | null;
+  replies: EnquiryReply[];
   respondedAt: string | null;
   status: string;
   createdAt: string;
@@ -121,6 +134,14 @@ export function listCustomerEnquiries(session: CustomerSession) {
   return apiRequest<{ enquiries: CustomerEnquiry[] }>("/api/customer/enquiries", {
     method: "GET",
     headers: getCustomerHeaders(session)
+  });
+}
+
+export function addCustomerEnquiryReply(enquiryId: string, message: string, session: CustomerSession) {
+  return apiRequest<{ reply: EnquiryReply }, { message: string }>(`/api/customer/enquiries/${enquiryId}/replies`, {
+    method: "POST",
+    headers: getCustomerHeaders(session),
+    body: { message }
   });
 }
 

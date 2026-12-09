@@ -12,10 +12,12 @@ import {
   X,
 } from "lucide-react";
 import {
+  addCustomerEnquiryReply,
   bookCustomerEnquiry,
   listCustomerEnquiries,
   type CustomerEnquiry
 } from "@/lib/customer";
+import EnquiryConversation from "@/components/shared/enquiry-conversation";
 import { getCustomerProfileSession } from "@/lib/customer-session";
 
 type EnquiryStatus = "New" | "Replied" | "Booked" | "Closed";
@@ -33,6 +35,9 @@ type Enquiry = {
   status: EnquiryStatus;
   requirement: string;
   vendorResponse: string;
+  requestedDate: CustomerEnquiry["requestedDate"];
+  availabilityDecision: CustomerEnquiry["availabilityDecision"];
+  replies: CustomerEnquiry["replies"];
   respondedAt: string;
 };
 
@@ -44,6 +49,19 @@ export default function CustomerEnquiriesPage() {
   const [loadStatus, setLoadStatus] = useState<"loading" | "idle" | "error">("loading");
   const [message, setMessage] = useState("");
   const [bookingId, setBookingId] = useState<string | null>(null);
+
+  async function sendFollowUp(enquiry: Enquiry, message: string) {
+    const session = getCustomerProfileSession();
+    if (!session?.token) {
+      throw new Error("Please sign in as a customer to send a reply.");
+    }
+    const { reply } = await addCustomerEnquiryReply(enquiry.id, message, session);
+    const appendReply = (item: Enquiry) => item.id === enquiry.id
+      ? { ...item, replies: [...item.replies, reply] }
+      : item;
+    setEnquiries((items) => items.map(appendReply));
+    setSelectedEnquiry((item) => item ? appendReply(item) : item);
+  }
 
   useEffect(() => {
     const session = getCustomerProfileSession();
@@ -330,6 +348,16 @@ export default function CustomerEnquiriesPage() {
             </p>
           </div>
 
+          {selectedEnquiry.requestedDate ? (
+            <EnquiryConversation
+              key={selectedEnquiry.id}
+              date={selectedEnquiry.requestedDate}
+              decision={selectedEnquiry.availabilityDecision}
+              booked={selectedEnquiry.status === "Booked"}
+              replies={selectedEnquiry.replies}
+              onReply={selectedEnquiry.status === "Booked" ? undefined : (message) => sendFollowUp(selectedEnquiry, message)}
+            />
+          ) : (
           <div className="mt-4 rounded-[12px] bg-emerald-50 p-4">
             <p className="flex items-center gap-2 font-inter text-[13px] font-semibold uppercase tracking-[0.14em] text-emerald-700">
               <MessageSquareText className="h-4 w-4" aria-hidden="true" />
@@ -339,6 +367,8 @@ export default function CustomerEnquiriesPage() {
               {selectedEnquiry.vendorResponse}
             </p>
           </div>
+
+          )}
 
           <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
@@ -382,6 +412,9 @@ function mapCustomerEnquiry(enquiry: CustomerEnquiry): Enquiry {
     submitted: formatDate(enquiry.createdAt),
     status: mapStatus(enquiry.status, enquiry.vendorResponse),
     requirement: details.requirements ?? details.customerRequest ?? enquiry.message,
+    requestedDate: enquiry.requestedDate,
+    availabilityDecision: enquiry.availabilityDecision,
+    replies: enquiry.replies,
     vendorResponse: enquiry.vendorResponse ?? "No vendor response yet.",
     respondedAt: enquiry.respondedAt ? formatDate(enquiry.respondedAt) : "Not replied yet",
   };
@@ -435,7 +468,9 @@ function mapStatus(status: string, vendorResponse: string | null): EnquiryStatus
 }
 
 function canBookEnquiry(enquiry: Enquiry) {
-  return enquiry.status === "Replied" && enquiry.vendorResponse !== "No vendor response yet.";
+  return enquiry.status === "Replied" && (enquiry.requestedDate
+    ? enquiry.availabilityDecision === "confirmed"
+    : enquiry.vendorResponse !== "No vendor response yet.");
 }
 
 function formatDate(value: string) {

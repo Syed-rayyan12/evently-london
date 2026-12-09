@@ -8,6 +8,7 @@ import type { PublicVendor } from "@/lib/public-vendors";
 export type Vendor = VendorProfile | PublicVendor;
 
 type VendorCardProps = {
+  eventDate?: string;
   vendor: Vendor;
   onViewProfile?: (vendor: Vendor) => void;
   action?: ReactNode;
@@ -15,6 +16,7 @@ type VendorCardProps = {
 
 export default function VendorCard({
   vendor,
+  eventDate,
   onViewProfile,
   action,
 }: VendorCardProps) {
@@ -73,7 +75,7 @@ export default function VendorCard({
             </button>
           ) : (
             <Link
-              href={`/vendor/${vendor.slug}`}
+              href={{ pathname: `/vendor/${vendor.slug}`, query: eventDate ? { eventDate } : undefined }}
               className="btn-slide group min-h-10 w-full rounded-lg bg-[#003224] px-3 font-inter text-sm font-medium text-white"
             >
               <span className="btn-slide-overlay btn-slide-overlay-gold" />

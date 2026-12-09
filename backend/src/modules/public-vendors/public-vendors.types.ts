@@ -5,6 +5,7 @@ export const publicVendorsQueryValidator = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   query: z.string().trim().optional(),
   location: z.string().trim().optional(),
+  eventDate: z.iso.date().optional(),
   category: z.string().trim().optional(),
   minPrice: z.coerce.number().int().min(0).optional(),
   maxPrice: z.coerce.number().int().min(0).optional()

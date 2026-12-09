@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { MapPin, Search } from "lucide-react";
+import { MapPin, Search, X } from "lucide-react";
 
 export type VendorSearchValues = {
   query: string;
   location: string;
+  eventDate: string;
 };
 
 type SearchBarProps = {
@@ -16,6 +17,7 @@ type SearchBarProps = {
 export default function SearchBar({ initialValues, onSearch }: SearchBarProps) {
   const [query, setQuery] = useState(initialValues?.query ?? "");
   const [location, setLocation] = useState(initialValues?.location ?? "");
+  const [eventDate, setEventDate] = useState(initialValues?.eventDate ?? "");
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didMount = useRef(false);
   const onSearchRef = useRef(onSearch);
@@ -35,7 +37,7 @@ export default function SearchBar({ initialValues, onSearch }: SearchBarProps) {
     }
 
     debounceTimer.current = setTimeout(() => {
-      onSearchRef.current?.({ query, location });
+      onSearchRef.current?.({ query, location, eventDate });
     }, 350);
 
     return () => {
@@ -43,7 +45,7 @@ export default function SearchBar({ initialValues, onSearch }: SearchBarProps) {
         clearTimeout(debounceTimer.current);
       }
     };
-  }, [location, query]);
+  }, [eventDate, location, query]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,7 +54,7 @@ export default function SearchBar({ initialValues, onSearch }: SearchBarProps) {
       clearTimeout(debounceTimer.current);
     }
 
-    onSearchRef.current?.({ query, location });
+    onSearchRef.current?.({ query, location, eventDate });
   };
 
   return (
@@ -80,6 +82,18 @@ export default function SearchBar({ initialValues, onSearch }: SearchBarProps) {
           placeholder="Location, UK"
           className="w-full bg-transparent font-inter text-sm text-[#003224] outline-none placeholder:text-gray-400"
         />
+      </div>
+
+      <div className="flex items-center gap-2 rounded-lg border border-brand-line px-3 py-2 text-sm text-[#003224]">
+        <label className="flex items-center gap-2">
+          <span className="whitespace-nowrap">Event date</span>
+          <input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} />
+        </label>
+        {eventDate && (
+          <button type="button" onClick={() => setEventDate("")} aria-label="Clear event date">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <button
