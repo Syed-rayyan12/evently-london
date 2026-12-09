@@ -1,19 +1,19 @@
 import Image from "next/image";
-import { BadgeCheck, Globe, Heart, MapPin, Phone, Star } from "lucide-react";
+import { Globe, Heart, MapPin, Phone, Star } from "lucide-react";
 import type { VendorProfile } from "@/data/vendor-data";
 import type { PublicVendorDetail } from "@/lib/public-vendors";
 import VendorGallery from "./vendor-gallery";
 
 type VendorHeaderProps = {
   vendor: VendorProfile | PublicVendorDetail;
-  onRequestQuote?: () => void;
+  onSendEnquiry?: () => void;
   onSaveVendor?: () => void;
   isSaved?: boolean;
 };
 
 export default function VendorHeader({
   vendor,
-  onRequestQuote,
+  onSendEnquiry,
   onSaveVendor,
   isSaved = false,
 }: VendorHeaderProps) {
@@ -102,11 +102,11 @@ export default function VendorHeader({
             </button>
             <button
               type="button"
-              onClick={onRequestQuote}
+              onClick={onSendEnquiry}
               className="btn-slide group rounded-[8px] bg-gold px-7 py-3 font-inter text-[15px] font-medium text-white"
             >
               <span className="btn-slide-overlay btn-slide-overlay-green" />
-              <span className="btn-slide-label">Request Quote</span>
+              <span className="btn-slide-label">Send booking enquiry</span>
             </button>
           </div>
         </div>

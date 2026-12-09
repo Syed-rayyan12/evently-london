@@ -2,12 +2,12 @@ import type { VendorService } from "@/data/vendor-data";
 
 type ServiceGridVendorProps = {
   services: VendorService[];
-  onRequestQuote?: (service: VendorService) => void;
+  onSendEnquiry?: (service: VendorService) => void;
 };
 
 export default function ServiceGridVendor({
   services,
-  onRequestQuote,
+  onSendEnquiry,
 }: ServiceGridVendorProps) {
   return (
     <div className="flex flex-col gap-4 ">
@@ -34,10 +34,10 @@ export default function ServiceGridVendor({
             <div className="flex shrink-0 items-center justify-end">
               <button
                 type="button"
-                onClick={() => onRequestQuote?.(service)}
+                onClick={() => onSendEnquiry?.(service)}
                 className="rounded-[8px] border border-[#003224] bg-[#003224] px-5 py-2.5 font-inter text-[14px] font-medium text-white transition-colors hover:bg-[#003224] hover:text-white"
               >
-                Request a Quote
+                Send booking enquiry
               </button>
             </div>
           </div>

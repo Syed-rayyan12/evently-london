@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import Breadcrumbs from "@/components/shared/bread-crumbs";
 import type {
   VendorProfile as VendorProfileData,
@@ -28,7 +28,6 @@ type VendorProfileProps = {
 export default function VendorProfile({ vendor, eventDate }: VendorProfileProps) {
   const [activeTab, setActiveTab] = useState<VendorProfileTab>(eventDate ? "Availability" : "About");
   const [reviews, setReviews] = useState(vendor.reviews);
-  const [isDateRequest, setIsDateRequest] = useState(false);
   const [quoteService, setQuoteService] = useState<VendorService | null>(null);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState("");
@@ -38,6 +37,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
   const [quoteLocation, setQuoteLocation] = useState("");
   const [quoteNeeds, setQuoteNeeds] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const [enquirySent, setEnquirySent] = useState(false);
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
@@ -49,30 +49,30 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
     setQuoteNeeds("");
   };
 
-  const handleRequestQuote = (service?: VendorService) => {
-    const packages = getQuotePackages(vendor, service);
+  useEffect(() => {
+    if (!enquirySent) return;
 
-    setIsDateRequest(false);
+    const timeout = window.setTimeout(() => setEnquirySent(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [enquirySent]);
+
+  const openEnquiry = (service?: VendorService, date = eventDate ?? "") => {
     setQuoteService(service ?? null);
-    setSelectedPackageId(packages[0]?.id ?? packages[0]?.name ?? "");
+    setSelectedPackageId("");
     resetQuoteFields();
-    setQuoteEventDate(eventDate ?? "");
+    setQuoteEventDate(date);
     setStatusMessage("");
+    setEnquirySent(false);
     setIsQuoteModalOpen(true);
   };
 
-  const handleConfirmDate = (date: string) => {
-    handleRequestQuote();
-    setIsDateRequest(true);
-    setSelectedPackageId("");
-    setQuoteEventDate(date);
-    setQuoteNeeds("Could you confirm your availability for my event date?");
+  const closeEnquiry = () => {
+    setStatusMessage("");
+    setIsQuoteModalOpen(false);
   };
 
-  const quotePackages = useMemo(
-    () => getQuotePackages(vendor, quoteService ?? undefined),
-    [quoteService, vendor]
-  );
+  const quotePackages = getQuotePackages(vendor, quoteService ?? undefined);
+  const serviceIndex = vendor.services.findIndex((service) => service === quoteService);
 
   const selectedPackage = quotePackages.find(
     (packageItem) => getPackageValue(packageItem) === selectedPackageId
@@ -101,7 +101,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
     const session = getCustomerProfileSession();
 
     if (!session?.token) {
-      setStatusMessage("Please login as a customer before requesting a quote.");
+      setStatusMessage("Please log in as a customer before sending an enquiry.");
       return;
     }
 
@@ -126,12 +126,12 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
           vendorId: String(vendor.id),
           packageId: selectedPackage?.id,
           packageName: selectedPackage?.name,
-          requestedDate: isDateRequest ? quoteEventDate : undefined,
+          requestedDate: quoteEventDate,
           message: enquiryMessage
         },
         session
       );
-      setStatusMessage("Your enquiry was sent to the vendor.");
+      setEnquirySent(true);
       setIsQuoteModalOpen(false);
       resetQuoteFields();
     } catch (error) {
@@ -149,7 +149,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
         return (
           <ServicesTab
             services={vendor.services}
-            onRequestQuote={handleRequestQuote}
+            onSendEnquiry={openEnquiry}
           />
         );
       case "Portfolio":
@@ -162,7 +162,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
         return (
           <AvailabilityTab
             eventDate={eventDate}
-            onConfirmDate={handleConfirmDate}
+            onSendEnquiry={(date) => openEnquiry(undefined, date)}
             statusByDate={vendor.availability}
             labelByDate={vendor.availabilityLabels}
           />
@@ -185,12 +185,18 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
 
         <VendorHeader
           vendor={vendor}
-          onRequestQuote={() => handleRequestQuote()}
+          onSendEnquiry={() => openEnquiry()}
           onSaveVendor={handleSaveVendor}
           isSaved={isSaved}
         />
 
-        {statusMessage ? (
+        {enquirySent && (
+          <div role="status" className="fixed inset-x-4 bottom-4 z-[110] mx-auto w-fit max-w-[calc(100%-2rem)] rounded-lg bg-[#003224] px-4 py-3 text-sm font-semibold text-white shadow-lg">
+            Your enquiry was sent to the vendor.
+          </div>
+        )}
+
+        {statusMessage && !isQuoteModalOpen ? (
           <div
             className="rounded-[10px] border border-brand-line bg-white px-4 py-3 font-inter text-sm font-semibold text-[#003224]"
             aria-live="polite"
@@ -216,51 +222,71 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
       </div>
 
       {isQuoteModalOpen ? (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/45 px-4 py-6 sm:px-5 sm:py-8">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 sm:p-6">
           <form
             onSubmit={handleSubmitQuote}
-            className="my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-xl flex-col overflow-hidden rounded-[12px] bg-white shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-enquiry-title"
+            className="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-[12px] bg-white shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-brand-line px-5 py-4 sm:px-6">
               <div>
-                <h2 className="font-pt-serif text-[28px] font-normal text-ink">
-                  {isDateRequest ? "Confirm event date" : "Request Quote"}
+                <h2 id="booking-enquiry-title" className="font-pt-serif text-[28px] font-normal text-ink">
+                  Send booking enquiry
                 </h2>
                 <p className="mt-1 font-inter text-sm text-muted">
-                  {quoteService ? quoteService.title : vendor.name}
+                  {vendor.name}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setIsQuoteModalOpen(false)}
+                onClick={closeEnquiry}
                 className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-brand-line font-inter text-xl text-ink"
-                aria-label="Close quote form"
+                aria-label="Close enquiry form"
               >
                 x
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
               <div className="grid gap-4">
                 {statusMessage && <p role="status" className="text-sm text-ink">{statusMessage}</p>}
-                {!isDateRequest && <label className="block">
+                {vendor.services.length > 0 && (
+                  <label className="block">
+                    <span className="font-inter text-sm font-semibold text-ink">Service</span>
+                    <select
+                      value={serviceIndex < 0 ? "" : String(serviceIndex)}
+                      onChange={(event) => {
+                        const index = event.target.value;
+                        setQuoteService(index === "" ? null : vendor.services[Number(index)]);
+                        setSelectedPackageId("");
+                      }}
+                      className="mt-2 h-12 w-full rounded-[8px] border border-brand-line bg-white px-3 font-inter text-sm text-ink outline-none focus:border-[#003224]"
+                    >
+                      <option value="">Any service</option>
+                      {vendor.services.map((service, index) => (
+                        <option key={service.id ?? index} value={String(index)}>{service.title}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label className="block">
                   <span className="font-inter text-sm font-semibold text-ink">Package</span>
                   <select
                     value={selectedPackageId}
                     onChange={(event) => setSelectedPackageId(event.target.value)}
                     className="mt-2 h-12 w-full rounded-[8px] border border-brand-line bg-white px-3 font-inter text-sm text-ink outline-none focus:border-[#003224]"
                   >
-                    {quotePackages.length ? (
-                      quotePackages.map((packageItem) => (
-                        <option key={getPackageValue(packageItem)} value={getPackageValue(packageItem)}>
-                          {packageItem.name} - {packageItem.price}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="">Custom quote</option>
-                    )}
+                    <option value="">Custom quote</option>
+                    {quotePackages.map((packageItem) => (
+                      <option key={getPackageValue(packageItem)} value={getPackageValue(packageItem)}>
+                        {packageItem.name} - {packageItem.price}
+                      </option>
+                    ))}
                   </select>
-                </label>}
+                </label>
 
                 {selectedPackage ? (
                   <div className="rounded-[8px] bg-[#F9F8F4] p-3">
@@ -294,7 +320,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
                     <input
                       type="date"
                       value={quoteEventDate}
-                      required={isDateRequest}
+                      required
                       onChange={(event) => setQuoteEventDate(event.target.value)}
                       className="mt-2 h-12 w-full rounded-[8px] border border-brand-line px-3 font-inter text-sm text-ink outline-none focus:border-[#003224]"
                     />
@@ -347,7 +373,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
             <div className="flex flex-col-reverse gap-3 border-t border-brand-line px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
               <button
                 type="button"
-                onClick={() => setIsQuoteModalOpen(false)}
+                onClick={closeEnquiry}
                 className="rounded-[8px] border border-brand-line px-5 py-2.5 font-inter text-sm font-semibold text-ink"
               >
                 Cancel
@@ -357,7 +383,7 @@ export default function VendorProfile({ vendor, eventDate }: VendorProfileProps)
                 disabled={isSubmittingQuote}
                 className="rounded-[8px] bg-[#003224] px-5 py-2.5 font-inter text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSubmittingQuote ? "Sending..." : isDateRequest ? "Send date request" : "Send Enquiry"}
+                {isSubmittingQuote ? "Sending..." : "Send enquiry"}
               </button>
             </div>
           </form>
@@ -380,13 +406,9 @@ function getQuotePackages(
   }
 
   if (service?.id) {
-    const packagesForService = vendor.packages.filter(
+    return vendor.packages.filter(
       (packageItem) => packageItem.serviceId === service.id
     );
-
-    if (packagesForService.length) {
-      return packagesForService;
-    }
   }
 
   return vendor.packages;

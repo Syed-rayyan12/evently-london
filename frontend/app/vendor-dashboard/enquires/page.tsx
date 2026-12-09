@@ -366,11 +366,11 @@ export default function EnquiresPage() {
       </section>
 
       {selectedEnquire ? (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 px-5">
-          <div className="w-full max-w-xl rounded-[16px] bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-5">
+          <div role="dialog" aria-modal="true" aria-labelledby="vendor-enquiry-detail-title" className="max-h-full w-full max-w-xl overflow-y-auto overscroll-contain rounded-[16px] bg-white p-4 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-inter text-[20px] font-semibold text-[#16231f]">
+                <h3 id="vendor-enquiry-detail-title" className="font-inter text-[20px] font-semibold text-[#16231f]">
                   Enquire Detail
                 </h3>
                 <p className="mt-1 font-inter text-sm text-[#68746e]">
@@ -380,7 +380,7 @@ export default function EnquiresPage() {
               <button
                 type="button"
                 onClick={() => setSelectedEnquire(null)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f5f7f4] text-[#0D5B46]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f5f7f4] text-[#0D5B46]"
                 aria-label="Close enquire detail"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -405,7 +405,7 @@ export default function EnquiresPage() {
                   <p className="font-inter text-xs font-semibold uppercase tracking-[0.14em] text-[#68746e]">
                     {label}
                   </p>
-                  <p className="mt-1 font-inter text-[15px] font-medium text-[#16231f]">
+                  <p className="mt-1 break-words font-inter text-[15px] font-medium text-[#16231f]">
                     {value}
                   </p>
                 </div>
@@ -413,19 +413,12 @@ export default function EnquiresPage() {
             </div>
 
             {selectedEnquire.requestedDate && (
-              <>
-                <EnquiryConversation
-                  date={selectedEnquire.requestedDate}
-                  decision={selectedEnquire.availabilityDecision}
-                  booked={selectedEnquire.status === "Booked"}
-                  replies={selectedEnquire.replies}
-                />
-                {selectedEnquire.status !== "Booked" && (
-                  <button type="button" onClick={() => openResponse(selectedEnquire)} className="mt-3 rounded-md bg-[#0D5B46] px-4 py-2 text-sm text-white">
-                    Reply to date enquiry
-                  </button>
-                )}
-              </>
+              <EnquiryConversation
+                date={selectedEnquire.requestedDate}
+                decision={selectedEnquire.availabilityDecision}
+                booked={selectedEnquire.status === "Booked"}
+                replies={selectedEnquire.replies}
+              />
             )}
 
             {!selectedEnquire.requestedDate && selectedEnquire.vendorResponse !== "Not replied yet" ? (
@@ -443,7 +436,7 @@ export default function EnquiresPage() {
               <p className="font-inter text-xs font-semibold uppercase tracking-[0.14em] text-[#68746e]">
                 Requirements
               </p>
-              <p className="mt-2 font-inter text-[15px] leading-7 text-[#16231f]">
+              <p className="mt-2 break-words font-inter text-[15px] leading-7 text-[#16231f]">
                 {selectedEnquire.message}
               </p>
             </div>

@@ -7,11 +7,11 @@ import type { AvailabilityStatus } from "@/data/vendor-data";
 type AvailabilityTabProps = {
   statusByDate: Record<string, AvailabilityStatus>;
   eventDate?: string;
-  onConfirmDate: (date: string) => void;
+  onSendEnquiry: (date: string) => void;
   labelByDate?: Record<string, string>;
 };
 
-export default function AvailabilityTab({ statusByDate, labelByDate = {}, eventDate, onConfirmDate }: AvailabilityTabProps) {
+export default function AvailabilityTab({ statusByDate, labelByDate = {}, eventDate, onSendEnquiry }: AvailabilityTabProps) {
   const [selectedDate, setSelectedDate] = useState(eventDate ?? "");
   const [visibleDate, setVisibleDate] = useState(() => eventDate ? new Date(eventDate + "T00:00:00") : new Date());
 
@@ -43,8 +43,8 @@ export default function AvailabilityTab({ statusByDate, labelByDate = {}, eventD
           onNextMonth={goToNextMonth}
         />
       </div>
-      <button type="button" onClick={() => onConfirmDate(selectedDate)} className="rounded-lg bg-[#003224] px-4 py-2 text-sm text-white">
-        Confirm event date
+      <button type="button" onClick={() => onSendEnquiry(selectedDate)} className="rounded-lg bg-[#003224] px-4 py-2 text-sm text-white">
+        Send booking enquiry
       </button>
     </div>
   );
