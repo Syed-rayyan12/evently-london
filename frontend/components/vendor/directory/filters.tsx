@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+
+export type VendorBudget = { minPrice?: number; maxPrice?: number };
 
 type FiltersProps = {
   categories?: string[];
   selected?: string[];
   onChange?: (nextSelected: string[]) => void;
-  priceMin?: number;
-  priceMax?: number;
   selectedMinPrice?: number;
   selectedMaxPrice?: number;
-  onPriceChange?: (range: { minPrice: number; maxPrice: number }) => void;
+  onPriceChange?: (range: VendorBudget) => void;
   visibleCount?: number;
 };
 
@@ -28,16 +28,28 @@ export default function Filters({
   ],
   selected = [],
   onChange,
-  priceMin = 0,
-  priceMax = 5000,
-  selectedMaxPrice = priceMax,
+  selectedMinPrice,
+  selectedMaxPrice,
   onPriceChange,
   visibleCount = 4,
 }: FiltersProps) {
   const [expanded, setExpanded] = useState(false);
-  const safeMax = Math.max(priceMax, priceMin + 1);
-  const currentMinPrice = priceMin;
-  const currentMaxPrice = Math.min(Math.max(selectedMaxPrice, currentMinPrice), safeMax);
+  const [minPrice, setMinPrice] = useState(String(selectedMinPrice ?? ""));
+  const [maxPrice, setMaxPrice] = useState(String(selectedMaxPrice ?? ""));
+
+  function applyBudget(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onPriceChange?.({
+      minPrice: minPrice === "" ? undefined : Number(minPrice),
+      maxPrice: maxPrice === "" ? undefined : Number(maxPrice),
+    });
+  }
+
+  function clearBudget() {
+    setMinPrice("");
+    setMaxPrice("");
+    onPriceChange?.({});
+  }
 
   const toggleCategory = (category: string) => {
     const next = selected.includes(category)
@@ -94,30 +106,22 @@ export default function Filters({
         <h3 className="font-pt-serif text-[20px] font-bold text-[#173d33]">
           Price Range
         </h3>
-        <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-2 font-inter text-xs font-semibold text-[#323130]">
-            <span>Min &pound;{currentMinPrice.toLocaleString()}</span>
-            <span>Max &pound;{safeMax.toLocaleString()}</span>
+        <form onSubmit={applyBudget} className="mt-3 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="min-w-0 text-xs font-semibold text-[#323130]">
+              Min (£)
+              <input type="number" min="0" step="1" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} className="mt-1 w-full rounded border border-brand-line px-2 py-2 text-sm" />
+            </label>
+            <label className="min-w-0 text-xs font-semibold text-[#323130]">
+              Max (£)
+              <input type="number" min={minPrice || 0} step="1" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} className="mt-1 w-full rounded border border-brand-line px-2 py-2 text-sm" />
+            </label>
           </div>
-          <input
-            type="range"
-            min={priceMin}
-            max={safeMax}
-            value={currentMaxPrice}
-            onChange={(event) =>
-              onPriceChange?.({
-                minPrice: currentMinPrice,
-                maxPrice: Number(event.target.value)
-              })
-            }
-            className="w-full accent-[#173d33]"
-            aria-label="Maximum price"
-          />
-        </div>
-        <div className="mt-3 flex items-center justify-between gap-2 font-inter text-xs font-semibold text-[#323130]">
-          <span>Showing from &pound;{currentMinPrice.toLocaleString()}</span>
-          <span>Up to &pound;{currentMaxPrice.toLocaleString()}</span>
-        </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+            <button type="submit" className="rounded bg-[#173d33] px-3 py-1.5 text-white">Apply</button>
+            <button type="button" onClick={clearBudget} className="text-[#173d33]">Clear</button>
+          </div>
+        </form>
       </div>
     </aside>
   );

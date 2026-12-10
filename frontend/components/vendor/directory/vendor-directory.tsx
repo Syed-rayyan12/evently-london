@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Pagination from "@/components/shared/pagination";
 import { listPublicVendors, type PublicVendor } from "@/lib/public-vendors";
-import Filters from "./filters";
+import Filters, { type VendorBudget } from "./filters";
 import SearchBar from "./search-bar";
 import type { VendorSearchValues } from "./search-bar";
 import VendorGrid from "./vendor-grid";
@@ -21,14 +21,13 @@ const FILTER_CATEGORIES = [
 ];
 
 const PAGE_SIZE = 20;
-const DEFAULT_PRICE_MAX = 5000;
 
 export default function VendorDirectory() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("query") ?? "";
   const initialLocation = searchParams.get("location") ?? "";
-  const initialMinPrice = getNumberParam(searchParams.get("minPrice"), 0);
-  const initialMaxPrice = getNumberParam(searchParams.get("maxPrice"), DEFAULT_PRICE_MAX);
+  const initialMinPrice = getNumberParam(searchParams.get("minPrice"));
+  const initialMaxPrice = getNumberParam(searchParams.get("maxPrice"));
   const [vendors, setVendors] = useState<PublicVendor[]>([]);
   const [availableCategories, setAvailableCategories] = useState(FILTER_CATEGORIES);
   const [searchTerm, setSearchTerm] = useState<VendorSearchValues>({
@@ -37,13 +36,9 @@ export default function VendorDirectory() {
     eventDate: "",
   });
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [priceRange, setPriceRange] = useState({
+  const [priceRange, setPriceRange] = useState<VendorBudget>({
     minPrice: initialMinPrice,
-    maxPrice: Math.max(initialMinPrice, initialMaxPrice)
-  });
-  const [availablePriceRange, setAvailablePriceRange] = useState({
-    minPrice: 0,
-    maxPrice: DEFAULT_PRICE_MAX
+    maxPrice: initialMaxPrice === undefined ? undefined : Math.max(initialMinPrice ?? 0, initialMaxPrice)
   });
   const [totalPages, setTotalPages] = useState(1);
   const [totalVendors, setTotalVendors] = useState(0);
@@ -95,10 +90,6 @@ export default function VendorDirectory() {
         setTotalPages(result.pagination.totalPages);
         setTotalVendors(result.pagination.total);
         setAvailableCategories(result.filters.categories.length ? result.filters.categories : FILTER_CATEGORIES);
-        setAvailablePriceRange({
-          minPrice: result.filters.priceMin,
-          maxPrice: Math.max(result.filters.priceMax, priceRange.maxPrice),
-        });
         setMessage("");
       })
       .catch((error) => {
@@ -134,14 +125,9 @@ export default function VendorDirectory() {
     setCurrentPage(1);
   };
 
-  const handlePriceChange = (range: { minPrice: number; maxPrice: number }) => {
-    const nextPriceRange = {
-      minPrice: Math.min(range.minPrice, range.maxPrice),
-      maxPrice: Math.max(range.minPrice, range.maxPrice),
-    };
-
+  const handlePriceChange = (range: VendorBudget) => {
     showGridLoader();
-    setPriceRange(nextPriceRange);
+    setPriceRange(range);
     setCurrentPage(1);
   };
 
@@ -173,8 +159,6 @@ export default function VendorDirectory() {
             categories={availableCategories}
             selected={selectedCategories}
             onChange={handleFilterChange}
-            priceMin={availablePriceRange.minPrice}
-            priceMax={availablePriceRange.maxPrice}
             selectedMinPrice={priceRange.minPrice}
             selectedMaxPrice={priceRange.maxPrice}
             onPriceChange={handlePriceChange}
@@ -203,8 +187,12 @@ export default function VendorDirectory() {
   );
 }
 
-function getNumberParam(value: string | null, fallback: number) {
+function getNumberParam(value: string | null) {
+  if (!value?.trim()) {
+    return undefined;
+  }
+
   const parsed = Number(value);
 
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : undefined;
 }
